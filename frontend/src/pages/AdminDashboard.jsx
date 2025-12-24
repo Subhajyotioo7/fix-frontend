@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { adminService, tournamentService } from '../services/api'; // Consolidated imports
+import { adminService, tournamentService, roomService } from '../services/api'; // Consolidated imports
 import { Link } from 'react-router-dom';
 export default function AdminDashboard() {
     const [pendingPayouts, setPendingPayouts] = useState([]);
     const [tournaments, setTournaments] = useState([]);
+    const [withdrawals, setWithdrawals] = useState([]);
     const [loading, setLoading] = useState(true);
     const [processing, setProcessing] = useState({});
 
@@ -28,12 +29,14 @@ export default function AdminDashboard() {
 
     const fetchData = async () => {
         try {
-            const [payoutsData, tournamentsData] = await Promise.all([
+            const [payoutsData, tournamentsData, withdrawalsData] = await Promise.all([
                 adminService.getPendingPayouts(),
-                tournamentService.getAll()
+                tournamentService.getAll(),
+                adminService.getWithdrawals()
             ]);
             setPendingPayouts(payoutsData.pending_payouts || []);
             setTournaments(tournamentsData || []);
+            setWithdrawals(withdrawalsData || []);
         } catch (error) {
             console.error('Failed to fetch admin data:', error);
         } finally {
@@ -63,7 +66,7 @@ export default function AdminDashboard() {
         } finally {
             setLoading(false);
         }
-    };console.log(tournaments.max_participants);
+    };
 
     const handleOpenPrizeModal = async (tournamentId) => {
         setSelectedTournamentId(tournamentId);
@@ -110,11 +113,36 @@ export default function AdminDashboard() {
         try {
             const response = await roomService.approvePayouts(roomId);
             alert(response.message);
-            fetchPendingPayouts();
+            fetchData();
         } catch (error) {
             alert('Failed to approve payouts: ' + error.message);
         } finally {
             setProcessing({ ...processing, [roomId]: false });
+        }
+    };
+
+    const handleApproveWithdrawal = async (withdrawalId) => {
+        if (!confirm('Are you sure you want to approve this withdrawal? This will deduct the amount from user balance.')) return;
+
+        try {
+            await adminService.approveWithdrawal(withdrawalId);
+            alert('✅ Withdrawal approved successfully!');
+            fetchData();
+        } catch (error) {
+            alert('❌ Failed to approve withdrawal: ' + error.message);
+        }
+    };
+
+    const handleRejectWithdrawal = async (withdrawalId) => {
+        const adminNote = prompt('Enter rejection reason (optional):');
+        if (adminNote === null) return; // User cancelled
+
+        try {
+            await adminService.rejectWithdrawal(withdrawalId, adminNote);
+            alert('✅ Withdrawal rejected successfully!');
+            fetchData();
+        } catch (error) {
+            alert('❌ Failed to reject withdrawal: ' + error.message);
         }
     };
 
@@ -323,6 +351,80 @@ export default function AdminDashboard() {
                         )
                     }
                 </div >
+
+                {/* Withdrawal Requests */}
+                <div className="bg-white rounded-xl shadow-lg p-6">
+                    <h2 className="text-2xl font-bold text-gray-900 mb-6">Withdrawal Requests</h2>
+
+                    {loading ? (
+                        <div className="text-center py-12">
+                            <div className="w-12 h-12 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+                            <p className="text-gray-600">Loading withdrawals...</p>
+                        </div>
+                    ) : withdrawals.length > 0 ? (
+                        <div className="space-y-4">
+                            {withdrawals.map((withdrawal) => (
+                                <div key={withdrawal.id} className="border-2 border-gray-200 rounded-lg p-6 hover:border-purple-300 transition-all">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div>
+                                            <h3 className="text-lg font-bold text-gray-900">{withdrawal.profile.username}</h3>
+                                            <p className="text-sm text-gray-500">Requested: {new Date(withdrawal.requested_at).toLocaleDateString()}</p>
+                                        </div>
+                                        <div className="text-right">
+                                            <p className="text-2xl font-bold text-green-600">₹{parseFloat(withdrawal.amount).toFixed(2)}</p>
+                                            <span className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                                                withdrawal.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                                                withdrawal.status === 'approved' ? 'bg-green-100 text-green-800' :
+                                                withdrawal.status === 'rejected' ? 'bg-red-100 text-red-800' :
+                                                'bg-blue-100 text-blue-800'
+                                            }`}>
+                                                {withdrawal.status.charAt(0).toUpperCase() + withdrawal.status.slice(1)}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="mb-4">
+                                        {withdrawal.upi_id && (
+                                            <p className="text-sm text-gray-600"><strong>UPI ID:</strong> {withdrawal.upi_id}</p>
+                                        )}
+                                        {withdrawal.bank_details && (
+                                            <p className="text-sm text-gray-600"><strong>Bank Details:</strong> {withdrawal.bank_details}</p>
+                                        )}
+                                    </div>
+
+                                    {withdrawal.status === 'pending' && (
+                                        <div className="flex gap-3">
+                                            <button
+                                                onClick={() => handleApproveWithdrawal(withdrawal.id)}
+                                                className="bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition-all"
+                                            >
+                                                Approve
+                                            </button>
+                                            <button
+                                                onClick={() => handleRejectWithdrawal(withdrawal.id)}
+                                                className="bg-red-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-red-700 transition-all"
+                                            >
+                                                Reject
+                                            </button>
+                                        </div>
+                                    )}
+
+                                    {withdrawal.admin_note && (
+                                        <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                                            <p className="text-sm text-gray-700"><strong>Admin Note:</strong> {withdrawal.admin_note}</p>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="text-center py-12 text-gray-500">
+                            <div className="text-6xl mb-4">💰</div>
+                            <h3 className="text-xl font-bold text-gray-900 mb-2">No Withdrawal Requests</h3>
+                            <p>All withdrawal requests have been processed.</p>
+                        </div>
+                    )}
+                </div>
             </div >
 
             {/* Create Tournament Modal */}

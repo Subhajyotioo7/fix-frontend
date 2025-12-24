@@ -183,6 +183,23 @@ export const adminService = {
   getPendingPayouts: async () => {
     return apiRequest('/tournaments/pending-payouts/');
   },
+
+  getWithdrawals: async () => {
+    return apiRequest('/wallet/withdraw/list/');
+  },
+
+  approveWithdrawal: async (withdrawalId) => {
+    return apiRequest(`/wallet/withdraw/approve/${withdrawalId}/`, {
+      method: 'POST',
+    });
+  },
+
+  rejectWithdrawal: async (withdrawalId, adminNote) => {
+    return apiRequest(`/wallet/withdraw/reject/${withdrawalId}/`, {
+      method: 'POST',
+      body: JSON.stringify({ admin_note: adminNote }),
+    });
+  },
 };
 
 export default {
