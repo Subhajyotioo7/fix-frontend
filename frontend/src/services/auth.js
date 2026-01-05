@@ -3,29 +3,25 @@ import { apiPost, apiGet } from "./api";
 
 // Register (no auth)
 export async function registerUser(username, password) {
-  return apiPost("/register/", { username, password }, false);
+  return apiPost("/api/register/", { username, password }, false);
 }
 
+// Login (SimpleJWT)
 export async function loginUser(username, password) {
   const data = await apiPost("/api/login/", { username, password }, false);
 
-  console.log("LOGIN RESPONSE:", data); // 👈 ADD THIS
+  console.log("LOGIN RESPONSE:", data);
 
   localStorage.setItem("token", data.access);
 
-  console.log(
-    "TOKEN AFTER SAVE:",
-    localStorage.getItem("token")
-  ); // 👈 ADD THIS
+  console.log("TOKEN AFTER SAVE:", localStorage.getItem("token"));
 
   return data;
 }
 
-
 // Logout
 export function logoutUser() {
   localStorage.removeItem("token");
-  localStorage.removeItem("refresh");
 }
 
 // Simple login check
@@ -37,3 +33,4 @@ export function isLoggedIn() {
 export async function getProfile() {
   return apiGet("/api/profile/", true);
 }
+

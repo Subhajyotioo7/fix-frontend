@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+
 export default function MyInvitations() {
     const navigate = useNavigate();
     const [invitations, setInvitations] = useState([]);
@@ -18,7 +19,7 @@ export default function MyInvitations() {
                 return;
             }
 
-            const response = await fetch('http://127.0.0.1:8000/tournaments/my-invitations/', {
+            const response = await fetch('/tournaments/my-invitations/', {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json',
@@ -39,7 +40,7 @@ export default function MyInvitations() {
     const handleAccept = async (invitationId) => {
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(`http://localhost:8000/tournaments/invitation/${invitationId}/accept/`, {
+            const response = await fetch(`/tournaments/invitation/${invitationId}/accept/`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -64,7 +65,7 @@ export default function MyInvitations() {
 
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch(`http://localhost:8000/tournaments/invitation/${invitationId}/reject/`, {
+            const response = await fetch(`/tournaments/invitation/${invitationId}/reject/`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,

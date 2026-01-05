@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+
 export default function MyRooms() {
     const navigate = useNavigate();
     const [rooms, setRooms] = useState([]);
@@ -18,7 +19,7 @@ export default function MyRooms() {
                 return;
             }
 
-            const response = await fetch('http://127.0.0.1:8000/tournaments/my-rooms/', {
+            const response = await fetch('/tournaments/my-rooms/', {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json',

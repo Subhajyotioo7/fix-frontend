@@ -81,10 +81,11 @@ export default function Tournament() {
     setShowTeamModal(true);
   };
 
+
   const handleJoinSolo = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://127.0.0.1:8000/tournaments/room/${selectedRoom}/join-solo/`, {
+      const response = await fetch(`/tournaments/room/${selectedRoom}/join-solo/`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -108,7 +109,7 @@ export default function Tournament() {
   const handleCreateTeam = async (gameIds) => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch(`http://localhost:8000/tournaments/room/${selectedRoom}/create-team/`, {
+      const response = await fetch(`/tournaments/room/${selectedRoom}/create-team/`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,

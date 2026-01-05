@@ -42,7 +42,8 @@ export default function RoomDetail() {
     const token = localStorage.getItem("token");
     if (!token) return;
 
-    const res = await fetch("http://127.0.0.1:8000/api/profile/", {
+
+    const res = await fetch("/api/profile/", {
       headers: {
         Authorization: `Bearer ${token}`,
       },

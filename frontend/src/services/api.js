@@ -1,5 +1,5 @@
 // API Configuration and Service Layer
-const API_BASE_URL = 'http://127.0.0.1:8000';
+const API_BASE_URL = "";
 
 // Helper function to get auth token
 const getAuthToken = () => {
@@ -184,10 +184,6 @@ export const adminService = {
     return apiRequest('/tournaments/pending-payouts/');
   },
 
-  getWithdrawals: async () => {
-    return apiRequest('/wallet/withdraw/list/');
-  },
-
   approveWithdrawal: async (withdrawalId) => {
     return apiRequest(`/wallet/withdraw/approve/${withdrawalId}/`, {
       method: 'POST',
@@ -210,20 +206,15 @@ export default {
   admin: adminService,
 };
 
+// ===== SAFE SHORTCUT EXPORTS =====
 
-
-
-
-// ===== SHORTCUT EXPORTS (THIS FIXES YOUR ERROR) =====
 export const apiGet = (url, auth = true) =>
-  apiRequest(url, { method: "GET" }, auth);
+  apiRequest(url, { method: "GET", auth });
 
 export const apiPost = (url, body = {}, auth = true) =>
-  apiRequest(
-    url,
-    {
-      method: "POST",
-      body: JSON.stringify(body),
-    },
-    auth
-  );
+  apiRequest(url, {
+    method: "POST",
+    body: JSON.stringify(body),
+    auth,
+  });
+

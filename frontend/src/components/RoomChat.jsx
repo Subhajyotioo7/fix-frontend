@@ -53,17 +53,17 @@
 
 import { useEffect, useState, useRef } from "react";
 
-const token = localStorage.getItem("token");
-
 export default function RoomChat({ roomId }) {
+  const token = localStorage.getItem("token");
+
   const [socket, setSocket] = useState(null);
   const [message, setMessage] = useState("");
   const [messages, setMessages] = useState([]);
   const messagesEndRef = useRef(null);
 
-  // 📜 Fetch history on mount
+  // ================== LOAD CHAT HISTORY ==================
   useEffect(() => {
-    fetch(`http://127.0.0.1:8000/chat/room/${roomId}/messages/`, {
+    fetch(`/chat/room/${roomId}/messages/`, {
       headers: {
         Authorization: `Bearer ${token}`,
       },
@@ -74,38 +74,56 @@ export default function RoomChat({ roomId }) {
           setMessages(data);
         }
       })
-      .catch((err) => console.error("Failed to load chat history:", err));
-  }, [roomId]);
+      .catch((err) =>
+        console.error("Failed to load chat history:", err)
+      );
+  }, [roomId, token]);
 
+  // ================== WEBSOCKET CONNECTION ==================
   useEffect(() => {
-    const ws = new WebSocket(`ws://127.0.0.1:8000/ws/room/${roomId}/?token=${token}`);
+    if (!roomId || !token) return;
+
+    const protocol =
+      window.location.protocol === "https:" ? "wss" : "ws";
+
+    const wsUrl = `${protocol}://${window.location.host}/ws/room/${roomId}/?token=${token}`;
+
+    console.log("Connecting to WebSocket:", wsUrl);
+
+    const ws = new WebSocket(wsUrl);
+
+    ws.onopen = () => {
+      console.log("WebSocket connected");
+    };
 
     ws.onmessage = (e) => {
       const data = JSON.parse(e.data);
       setMessages((prev) => [...prev, data]);
     };
 
-    setSocket(ws);
-    return () => ws.close();
-  }, [roomId]);
+    ws.onerror = (e) => {
+      console.error("WebSocket error:", e);
+    };
 
+    ws.onclose = () => {
+      console.warn("WebSocket closed");
+    };
+
+    setSocket(ws);
+
+    return () => {
+      ws.close();
+    };
+  }, [roomId, token]);
+
+  // ================== AUTO SCROLL ==================
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // const sendMessage = (type = "chat") => {
-  //   if (!message.trim()) return;
-
-  //   socket.send(
-  //     JSON.stringify({
-  //       message,
-  //       type,
-  //     })
-  //   );
-  //   setMessage("");
-  // };
+  // ================== SEND MESSAGE ==================
   const sendMessage = (type = "chat") => {
-    if (!socket || socket.readyState !== 1) {
+    if (!socket || socket.readyState !== WebSocket.OPEN) {
       console.error("WebSocket not ready");
       return;
     }
@@ -122,10 +140,9 @@ export default function RoomChat({ roomId }) {
     setMessage("");
   };
 
-
+  // ================== UI ==================
   return (
     <div className="flex flex-col h-[500px] bg-gray-900 rounded-xl shadow-xl border border-gray-700">
-
       {/* Header */}
       <div className="px-4 py-3 border-b border-gray-700 flex justify-between items-center">
         <h2 className="text-lg font-bold text-white">💬 Room Chat</h2>
@@ -138,9 +155,10 @@ export default function RoomChat({ roomId }) {
           <div
             key={i}
             className={`p-3 rounded-lg max-w-[80%]
-              ${msg.msg_type === "winner"
-                ? "bg-green-700 text-white mx-auto text-center font-bold"
-                : msg.is_admin
+              ${
+                msg.msg_type === "winner"
+                  ? "bg-green-700 text-white mx-auto text-center font-bold"
+                  : msg.is_admin
                   ? "bg-red-600 text-white ml-auto"
                   : "bg-gray-700 text-white"
               }`}
@@ -174,3 +192,4 @@ export default function RoomChat({ roomId }) {
     </div>
   );
 }
+
